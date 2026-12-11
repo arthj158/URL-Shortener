@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Linkly | URL shortener and click analytics</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/">linkly<span>.</span></a>
+      <nav><a href="/swagger-ui/index.html">API docs</a><button id="open-auth" class="text-button" type="button">Sign in</button></nav>
+    </header>
+
+    <main class="shell">
+      <section id="landing-view">
+        <div class="intro">
+          <p class="eyebrow">URL SHORTENER · CLICK ANALYTICS</p>
+          <h1>Shorten links.<br>Understand clicks.</h1>
+          <p class="lead">Linkly turns long URLs into shareable links and gives their owners a clear view of activity.</p>
+          <section class="guest-shortener" aria-labelledby="guest-title">
+            <h2 id="guest-title">Shorten a URL</h2>
+            <form id="guest-form">
+              <label for="guest-url">Long URL</label>
+              <input id="guest-url" name="url" type="url" placeholder="https://example.com/page" required maxlength="4096">
+              <div class="field-row">
+                <div><label for="guest-alias">Custom alias <span class="optional">Optional</span></label><input id="guest-alias" name="alias" type="text" placeholder="my-link" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}"></div>
+                <div><label for="guest-expiry">Expiry <span class="optional">Optional</span></label><input id="guest-expiry" name="expiresAt" type="datetime-local"></div>
+              </div>
+              <div class="guest-submit"><button id="guest-submit" class="button primary" type="submit">Create short link</button><p id="guest-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+            <div id="guest-result" class="guest-result hidden"></div>
+          </section>
+        </div>
+
+        <section class="overview" aria-labelledby="overview-title">
+          <h2 id="overview-title">What it does</h2>
+          <div class="overview-grid">
+            <article><span class="number">01</span><h3>Create a short link</h3><p>Use an automatic code or choose an alias. Add an expiry date when needed.</p></article>
+            <article><span class="number">02</span><h3>Redirect quickly</h3><p>Active links return a standard HTTP redirect. Repeat lookups use a cache.</p></article>
+            <article><span class="number">03</span><h3>Review activity</h3><p>Owners can see clicks, unique visitors, daily counts, browsers, devices, and referrers.</p></article>
+          </div>
+        </section>
+
+        <section class="project-note">
+          <div><h2>Built with Spring Boot</h2><p>Java 21 · PostgreSQL · Flyway · JWT · Caffeine / Redis · Docker</p></div>
+          <p>No account is needed to shorten a link. Sign in only if you want to manage personal links and view private analytics.</p>
+        </section>
+
+        <p class="footer-note">Linkly · Spring Boot URL shortener project</p>
+      </section>
+
+      <section id="auth-view" class="auth-view hidden">
+        <button id="back-home" class="back-link" type="button">← Back to overview</button>
+        <section class="auth-card">
+          <p class="eyebrow">LINKLY ACCOUNT</p>
+          <h1 id="auth-title">Sign in</h1>
+          <p id="auth-subtitle" class="muted">Sign in to manage your links and analytics.</p>
+          <div class="auth-tabs" role="tablist" aria-label="Account access">
+            <button class="auth-tab active" id="login-tab" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button class="auth-tab" id="register-tab" type="button" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <form id="auth-form">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72">
+            <button id="auth-submit" class="button primary full-width" type="submit">Sign in</button>
+          </form>
+          <p id="auth-message" class="form-message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <section id="app-view" class="app-view hidden">
+        <div class="dashboard-heading"><div><p class="eyebrow">YOUR LINKS</p><h1>Link workspace</h1></div><button id="logout-button" class="button secondary" type="button">Sign out</button></div>
+        <section class="create-card">
+          <h2>Shorten a link</h2>
+          <form id="create-form" class="create-form">
+            <label for="url">Destination URL</label>
+            <input id="url" name="url" type="url" placeholder="https://example.com/page" required maxlength="4096">
+            <div class="field-row">
+              <div><label for="alias">Custom alias <span class="optional">Optional</span></label><input id="alias" name="alias" type="text" placeholder="my-link" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}"></div>
+              <div><label for="expires-at">Expiry <span class="optional">Optional</span></label><input id="expires-at" name="expiresAt" type="datetime-local"></div>
+            </div>
+            <div class="create-actions"><p id="create-message" class="form-message" role="status" aria-live="polite"></p><button id="create-submit" class="button primary" type="submit">Create link</button></div>
+          </form>
+        </section>
+        <section class="links-section">
+          <div class="section-heading"><div><h2>Your links</h2><p class="muted">Links created from this account.</p></div><button id="refresh-button" class="button secondary" type="button">Refresh</button></div>
+          <div id="links-container" class="links-card"></div>
+          <div id="pagination" class="pagination hidden"><button id="previous-page" class="button secondary" type="button">← Previous</button><span id="page-label"></span><button id="next-page" class="button secondary" type="button">Next →</button></div>
+        </section>
+        <p class="footer-note">Linkly · <a href="/swagger-ui/index.html">API documentation</a></p>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -23,7 +23,7 @@ public class LinkService {
   private final String baseUrl;
   private final int maxRequests;
   private final long windowMillis;
-  private final Map<Long, Window> limits = new ConcurrentHashMap<>();
+  private final Map<String, Window> limits = new ConcurrentHashMap<>();
 
   private record Window(long start, int count) {}
 
@@ -49,7 +49,7 @@ public class LinkService {
     String code = req.alias();
     if (code != null && links.existsByCode(code))
       throw new ApiException(HttpStatus.CONFLICT, "ALIAS_TAKEN", "That alias is already in use");
-    checkLimit(user.getId());
+    checkLimit("user:" + user.getId());
     // A temporary UUID occupies the unique column while the DB assigns its primary key. We then
     // encode that key; the primary-key uniqueness guarantees generated codes are unique.
     ShortLink link =
@@ -66,9 +66,29 @@ public class LinkService {
     return response(link, 0);
   }
 
-  private void checkLimit(long id) {
+  @Transactional
+  public LinkResponse createGuest(String clientAddress, CreateRequest req) {
+    validateUrl(req.url());
+    String code = req.alias();
+    if (code != null && links.existsByCode(code))
+      throw new ApiException(HttpStatus.CONFLICT, "ALIAS_TAKEN", "That alias is already in use");
+    checkLimit("guest:" + (clientAddress == null || clientAddress.isBlank() ? "unknown" : clientAddress));
+    ShortLink link =
+        links.saveAndFlush(
+            new ShortLink(
+                UUID.randomUUID().toString().replace("-", ""), req.url().trim(), req.expiresAt(), null));
+    if (code == null) {
+      code = Base62.encode(link.getId());
+      link.setCode(code);
+    }
+    return response(link, 0);
+  }
+
+  private void checkLimit(String id) {
     long now = System.currentTimeMillis();
     synchronized (limits) {
+      if (limits.size() > 10_000)
+        limits.entrySet().removeIf(entry -> now - entry.getValue().start() >= windowMillis);
       Window w = limits.get(id);
       if (w == null || now - w.start() >= windowMillis) {
         limits.put(id, new Window(now, 1));
@@ -120,7 +140,7 @@ public class LinkService {
             .findByCode(code)
             .orElseThrow(
                 () -> new ApiException(HttpStatus.NOT_FOUND, "LINK_NOT_FOUND", "Link not found"));
-    if (!l.getUser().getId().equals(u.getId()))
+    if (l.getUser() == null || !l.getUser().getId().equals(u.getId()))
       throw new ApiException(HttpStatus.NOT_FOUND, "LINK_NOT_FOUND", "Link not found");
     return l;
   }

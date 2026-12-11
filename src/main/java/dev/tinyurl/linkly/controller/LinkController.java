@@ -2,6 +2,7 @@ package dev.tinyurl.linkly.controller;
 
 import dev.tinyurl.linkly.dto.LinkDtos.*;
 import dev.tinyurl.linkly.service.LinkService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.data.domain.*;
@@ -24,6 +25,12 @@ public class LinkController {
   public LinkResponse create(
       @AuthenticationPrincipal UserDetails user, @Valid @RequestBody CreateRequest req) {
     return service.create(user.getUsername(), req);
+  }
+
+  @PostMapping("/guest")
+  @ResponseStatus(HttpStatus.CREATED)
+  public LinkResponse createGuest(@Valid @RequestBody CreateRequest req, HttpServletRequest request) {
+    return service.createGuest(request.getRemoteAddr(), req);
   }
 
   @GetMapping
